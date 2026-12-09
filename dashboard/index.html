@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span><h1>TOKEN RADAR</h1><span class="ver">model radar-2</span></div>
+  <p class="sub">Every protocol DefiLlama tracks, ranked by what its token would be worth if it launched
+  on the record as it stands. Pre-token only. No token is promised, and no launch is predicted.</p>
+  <div class="stats" id="stats"></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="board" class="active">Board</button>
+    <button data-tab="live">Live tokens</button>
+    <button data-tab="method">Method</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-board">
+    <div class="filters" id="filters">
+      <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
+      <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+      <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
+      <select id="minTvl" aria-label="Minimum TVL">
+        <option value="0">Any TVL</option>
+        <option value="50000000">TVL ≥ $50M (watchlist floor)</option>
+        <option value="100000000">TVL ≥ $100M</option>
+        <option value="500000000">TVL ≥ $500M</option>
+      </select>
+      <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="tablewrap">
+      <table id="board">
+        <thead><tr>
+          <th data-sort="rank" class="num">Rank</th>
+          <th data-sort="name">Protocol</th>
+          <th data-sort="category">Category</th>
+          <th data-sort="chains">Chains</th>
+          <th data-sort="tvl_usd" class="num">TVL</th>
+          <th data-sort="change_7d" class="num">7d</th>
+          <th data-sort="age_days" class="num">Age</th>
+          <th data-sort="implied_value_usd" class="num">Implied value</th>
+          <th data-sort="peer_multiple" class="num">Peer ×</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Click any row for its detail view: the value breakdown and the farm plan.</p>
+    <article id="detail" class="detail" hidden></article>
+  </section>
+
+  <section id="tab-live" hidden>
+    <p class="lead">Protocols whose token already trades. Their market caps are the market's own
+    values — they are never ranked on the board, and they are the peers the model is calibrated
+    against. A live token here is the reason a protocol like it cannot be called pre-token.</p>
+    <div class="tablewrap">
+      <table id="livetab">
+        <thead><tr>
+          <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+          <th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th>
+        </tr></thead>
+        <tbody id="liverows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-method" hidden>
+    <h2>How the value is computed</h2>
+    <p>Implied value follows from the snapshot's own figures, never from a hand-written list of
+    names. The same function scores every row:</p>
+    <pre class="formula">peer multiple   median market-cap / TVL of the live-token protocols
+                  in the same category (≥ 3 peers; otherwise the
+                  all-category median). Clamped to [0.05, 1.50].
+base            = TVL × peer multiple
+growth ×        = 1 + clamp(7d change, −60%, +120%) / 100 × 0.5
+maturity ×      = 0.6 + min(age in days, 1095) / 1095 × 0.4
+chain ×         = 1 + 0.05 × min(chains − 1, 4)
+implied value   = max($1, round(base × growth × maturity × chain))</pre>
+    <p>Market cap is used, not fully diluted value: the snapshot carries no FDV, and a multiple the
+    reader can recompute from the same file is worth more than one that needs data outside it.
+    Age is counted from the day DefiLlama began tracking the protocol; a protocol with no listed
+    date is scored at 365 days.</p>
+    <h3>Peer calibration, from this snapshot</h3>
+    <div class="tablewrap"><table id="peertab">
+      <thead><tr><th>Category</th><th class="num">Live peers</th><th class="num">Median MCap / TVL</th></tr></thead>
+      <tbody id="peerrows"></tbody>
+    </table></div>
+    <p id="fallbackNote"></p>
+    <h3>What the board leaves out, and why</h3>
+    <ul>
+      <li>Any protocol that records a token (market cap, CoinGecko id or symbol): it already trades.</li>
+      <li>Wrapped, staked or bridged products of a token that trades, versioned pools (a name ending
+      in V2, v2 or 2.0), and exchange products: none of them is a launch of its own.</li>
+      <li>Nothing below $5M of TVL is in the snapshot at all, so nothing below it can be ranked.</li>
+    </ul>
+    <h3>Read it honestly</h3>
+    <p>“Records no token” means the DefiLlama record carries none — never that the protocol has
+    none. A protocol on the watchlist may still have a token its record does not carry. The
+    implied value is this entry's own claim, never make.fun's, and it says nothing about whether
+    or when a token is issued.</p>
+    <p class="src" id="srcLine"></p>
+  </section>
+</main>
+
+<footer>
+  <p>Token Radar · model radar-2 · data: a sealed DefiLlama snapshot, fetched once and never
+  updated · the board is this entry's own ranking, not investment advice.</p>
+</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
